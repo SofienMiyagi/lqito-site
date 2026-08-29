@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · LQITO</title>
+<link rel="stylesheet" href="../polices/polices.css">
+<link rel="stylesheet" href="./portail.css">
+</head>
+<body>
+<main class="page" style="max-width: 480px; padding-block-start: 80px;">
+  <div class="marque">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#4E7B5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 27.5C16 27.5 4 20 4 12.2 4 8 7.2 5 11 5c2.2 0 4 1.1 5 2.7C17 6.1 18.8 5 21 5c3.8 0 7 3 7 7.2 0 3.4-2.3 6.6-5 9"/><circle cx="14" cy="14" r="5.6"/><path d="M18.2 18.4 23 23"/></svg>
+    <span>LQITO</span>
+  </div>
+
+  <h1>Votre espace, sur le web.</h1>
+  <p>Connectez-vous avec l’adresse et le mot de passe de votre compte LQITO.
+     La session dure une heure et meurt avec l’onglet.</p>
+
+  <form class="carte" id="formulaire">
+    <div class="champ">
+      <label class="etiquette" for="email">Adresse électronique</label>
+      <input id="email" type="email" autocomplete="username" required>
+    </div>
+    <div class="champ">
+      <label class="etiquette" for="mdp">Mot de passe</label>
+      <input id="mdp" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="message-erreur" id="erreur" hidden></div>
+    <button class="principal" id="bouton" type="submit">Se connecter</button>
+  </form>
+
+  <p style="font-size:13.5px">Le mot de passe se crée dans l’application LQITO,
+     à l’inscription. Ce portail n’en crée pas.</p>
+</main>
+
+<!-- L'adresse de la passerelle, servie à côté du site plutôt que compilée
+     dedans. Le fichier est écrit par `scripts/site-en-ligne.sh` au moment du
+     dépôt ; en développement il n'existe pas, la balise 404 sans bruit, et
+     `portail.js` retombe sur http://localhost:4000 — ce qu'on veut ici.
+
+     SANS CETTE BALISE, le portail en ligne appelait localhost en https :
+     contenu mixte, bloqué par le navigateur, « service injoignable ». -->
+<script src="./config.js"></script>
+<script type="module">
+  import { appeler, poserJeton, montrerErreur } from './portail.js';
+
+  const formulaire = document.getElementById('formulaire');
+  const bouton = document.getElementById('bouton');
+  const erreur = document.getElementById('erreur');
+
+  formulaire.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    erreur.hidden = true;
+    bouton.disabled = true;
+    try {
+      const r = await appeler('POST', '/auth/connexion', {
+        email: document.getElementById('email').value.trim(),
+        mot_de_passe: document.getElementById('mdp').value,
+      });
+      poserJeton(r.jeton);
+      // Une commande commencée avant la connexion ne se perd pas en route :
+      // l'offre et le choix de démarrage immédiat voyagent jusqu'à l'espace.
+      const venu = new URLSearchParams(location.search);
+      const suite = new URLSearchParams();
+      if (venu.get('suite') === 'paiement' && venu.get('offre')) {
+        suite.set('offre', venu.get('offre'));
+        suite.set('immediat', venu.get('immediat') === '1' ? '1' : '0');
+      }
+      location.href = suite.size ? `./vendeur.html?${suite}` : './vendeur.html';
+    } catch (cause) {
+      montrerErreur(erreur, cause.message);
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

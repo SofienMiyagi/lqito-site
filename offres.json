@@ -1,0 +1,20 @@
+{
+  "sub_vendeur": {
+    "nom": "Pass Vendeur",
+    "prix": 99,
+    "regime": "ttc",
+    "ttc": 99
+  },
+  "sub_agence": {
+    "nom": "Pass Agence",
+    "prix": 590,
+    "regime": "ht",
+    "ttc": 708
+  },
+  "sub_extension": {
+    "nom": "Extension",
+    "prix": 290,
+    "regime": "ht",
+    "ttc": 348
+  }
+}

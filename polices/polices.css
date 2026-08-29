@@ -1,0 +1,66 @@
+/*
+ * Les polices du site, SERVIES PAR NOUS.
+ *
+ * POURQUOI ELLES NE VIENNENT PLUS DE GOOGLE. Un `<link>` vers
+ * fonts.googleapis.com envoie l'adresse IP de chaque visiteur à un serveur
+ * américain, avant qu'il ait cliqué sur quoi que ce soit et sans qu'on lui ait
+ * rien demandé. Sur un site dont la politique de confidentialité affirme que
+ * les données vivent à Francfort, c'est une contradiction — et une juridiction
+ * allemande a déjà jugé exactement ce cas.
+ *
+ * L'invariant du dossier le disait déjà pour l'application : « aucun
+ * chargement depuis un CDN de polices, c'est à la fois une dépendance réseau
+ * et un transfert de données ». Il valait pour le site aussi ; il n'y était
+ * simplement pas appliqué.
+ *
+ * LES CHEMINS SONT RELATIFS À CE FICHIER, pas à la page qui l'inclut. C'est ce
+ * qui permet aux pages légales, un niveau plus bas, d'employer la même
+ * feuille sans la dupliquer.
+ *
+ * `font-display: swap` : le texte s'affiche tout de suite dans la police de
+ * repli, puis bascule. Sur une 4G moyenne — la cible — l'inverse laisse une
+ * page blanche.
+ */
+
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Manrope_600SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Manrope_700Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Manrope_800ExtraBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Lato';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Lato_400Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Lato';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./Lato_700Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('./IBMPlexMono_500Medium.ttf') format('truetype');
+}

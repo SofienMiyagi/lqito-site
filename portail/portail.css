@@ -1,0 +1,217 @@
+/* Le portail web — les mêmes jetons que l'application, src/theme/tokens.js.
+   Propriétés logiques uniquement : l'arabe viendra par dir="rtl", pas par
+   une seconde feuille. */
+
+:root {
+  --bg: #F5F0E6; --surface: #FFFFFF; --surface-2: #EFE9DB;
+  --line: #DDD5C4; --line-strong: #C8BDA3;
+  --accent: #4E7B5B; --accent-soft: #D8EFDD; --ink-on-accent: #FFFFFF;
+  --ink: #1A2420; --ink-2: #233F2B; --ink-3: #3A5F44; --ink-soft: #4B564C;
+  --success: #0B6E33; --success-soft: #D8F0E0;
+  --highlight-ink: #6B5A12; --highlight-soft: #F5E9C8;
+  --critical: #93302A; --critical-ink: #7A2822; --critical-soft: #F7DFDB;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/22px 'Lato', Georgia, serif;
+}
+h1, h2, h3, button { font-family: 'Manrope', system-ui, sans-serif; }
+h1 { font: 800 26px/30px 'Manrope', sans-serif; margin: 0; text-wrap: balance; }
+h2 { font: 700 21px/25px 'Manrope', sans-serif; margin: 0; }
+p { margin: 0; max-width: 62ch; color: var(--ink-2); }
+
+.page { max-width: 880px; margin-inline: auto; padding: 34px 26px 80px;
+        display: flex; flex-direction: column; gap: 26px; }
+
+.marque { display: flex; align-items: center; gap: 10px; }
+.marque svg { flex: none; }
+.marque span { font: 800 21px/25px 'Manrope', sans-serif; letter-spacing: .02em; }
+
+.etiquette {
+  font: 500 11px/15px 'IBM Plex Mono', monospace;
+  letter-spacing: .07em; color: var(--ink-3); text-transform: uppercase;
+}
+
+.carte {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; padding: 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.champ { display: flex; flex-direction: column; gap: 8px; }
+.champ input {
+  height: 52px; border: 1.6px solid var(--line); border-radius: 14px;
+  background: var(--surface); padding-inline: 14px;
+  font: 500 16px 'IBM Plex Mono', monospace; color: var(--ink);
+}
+.champ input:focus-visible { outline: none; border: 2px solid var(--accent); }
+
+button.principal {
+  min-height: 52px; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--accent); color: var(--ink-on-accent);
+  font: 700 17px/22px 'Manrope', sans-serif; padding-inline: 20px;
+}
+button.secondaire {
+  min-height: 44px; border: 1.6px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  font: 600 15px/20px 'Manrope', sans-serif; padding-inline: 14px;
+}
+button.destructif {
+  min-height: 44px; border: 1.6px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--critical); cursor: pointer;
+  font: 600 15px/20px 'Manrope', sans-serif; padding-inline: 14px;
+}
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pastille {
+  display: inline-flex; align-items: center; height: 22px;
+  padding-inline: 9px; border-radius: 999px;
+  font: 500 10.5px/14px 'IBM Plex Mono', monospace; letter-spacing: .05em;
+}
+.pastille.neutre   { background: var(--accent-soft); color: var(--ink-2); }
+.pastille.verifie  { background: var(--success-soft); color: var(--success); }
+.pastille.attente  { background: var(--highlight-soft); color: var(--highlight-ink); }
+.pastille.critique { background: var(--critical-soft); color: var(--critical-ink); }
+
+.rangee {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 64px; padding-block: 12px;
+  border-block-end: 1px solid var(--line);
+}
+.rangee:last-child { border-block-end: 0; }
+.rangee .corps { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rangee .titre { font: 700 15px/20px 'Manrope', sans-serif; }
+.rangee .detail { font-size: 13.5px; line-height: 20px; color: var(--ink-soft); }
+.rangee .actions { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+
+.prix { font: 500 15px/1.2 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+.message-erreur {
+  background: var(--critical-soft); border: 1px solid var(--line);
+  border-radius: 14px; padding: 14px 16px; color: var(--critical-ink);
+}
+.message-ok {
+  background: var(--success-soft); border: 1px solid var(--line);
+  border-radius: 14px; padding: 14px 16px; color: var(--success);
+}
+[hidden] { display: none !important; }
+
+textarea {
+  border: 1.6px solid var(--line); border-radius: 14px; background: var(--surface);
+  padding: 12px 14px; font: 400 15px/22px 'Lato', Georgia, serif; color: var(--ink);
+  min-height: 80px; resize: vertical;
+}
+textarea:focus-visible { outline: none; border: 2px solid var(--accent); }
+
+
+/* ---------------------------------------------------------------------------
+   L'administration — colonne latérale de 236 px, contenu fluide.
+   La largeur vient du prototype, pas d'une approximation : le cahier la fixe
+   pour toute interface web au-delà de 1024 px.
+   --------------------------------------------------------------------------- */
+.admin {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.admin-colonne {
+  inline-size: 236px;
+  flex: none;
+  background: var(--surface2);
+  border-inline-end: 1px solid var(--line);
+  padding-block: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-colonne .marque { padding-inline: 20px; padding-block-end: 20px; }
+
+.admin-colonne button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font: 600 14.5px/1.3 'Manrope', system-ui, sans-serif;
+  color: var(--ink);
+  padding: 11px 20px;
+  min-block-size: 44px;
+  cursor: pointer;
+  border-inline-start: 3px solid transparent;
+}
+.admin-colonne button:hover { background: var(--bg); }
+.admin-colonne button[aria-current='page'] {
+  background: var(--surface);
+  border-inline-start-color: var(--accent);
+  color: var(--accent);
+}
+
+.admin-contenu {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 32px 34px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Les compteurs de la page Statistiques. */
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.chiffres > div {
+  background: var(--surface);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chiffres .valeur {
+  font: 800 28px/1 'Manrope', sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.chiffres .quoi { font-size: 13px; color: var(--ink2); }
+
+/* Un tableau de relevé. Il défile seul : la page ne part jamais de côté. */
+.roule { overflow-x: auto; }
+.releve { border-collapse: collapse; inline-size: 100%; font-size: 14px; }
+.releve th, .releve td {
+  text-align: start;
+  padding: 9px 12px;
+  border-block-end: 1px solid var(--line);
+  vertical-align: top;
+}
+.releve th {
+  font: 500 10.5px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.releve td.mono { font: 500 12.5px 'IBM Plex Mono', monospace; }
+
+@media (max-width: 900px) {
+  .admin { flex-direction: column; }
+  .admin-colonne {
+    inline-size: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--line);
+    padding-block: 8px;
+  }
+  .admin-colonne .marque { display: none; }
+  .admin-colonne button { white-space: nowrap; border-inline-start: 0; border-block-end: 3px solid transparent; }
+  .admin-colonne button[aria-current='page'] { border-block-end-color: var(--accent); }
+}

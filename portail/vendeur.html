@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes annonces · LQITO</title>
+<link rel="stylesheet" href="../polices/polices.css">
+<link rel="stylesheet" href="./portail.css">
+</head>
+<body>
+<main class="page">
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div class="marque">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#4E7B5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 27.5C16 27.5 4 20 4 12.2 4 8 7.2 5 11 5c2.2 0 4 1.1 5 2.7C17 6.1 18.8 5 21 5c3.8 0 7 3 7 7.2 0 3.4-2.3 6.6-5 9"/><circle cx="14" cy="14" r="5.6"/><path d="M18.2 18.4 23 23"/></svg>
+      <span>LQITO</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="secondaire" id="vers-admin" hidden>Administration</button>
+      <button class="secondaire" id="sortie">Se déconnecter</button>
+    </div>
+  </header>
+
+  <h1 id="salut">Vos annonces.</h1>
+  <div class="message-erreur" id="erreur" hidden></div>
+  <div class="message-ok" id="confirmation" hidden></div>
+
+  <section class="carte">
+    <span class="etiquette">Mes annonces</span>
+    <div id="annonces"><p class="detail">Chargement…</p></div>
+    <p style="font-size:13.5px">Le dépôt d’une annonce et ses photos se font
+       depuis l’application. Ce portail pilote ce qui existe déjà : pause,
+       reprise, vendu, retrait.</p>
+  </section>
+
+  <section class="carte" id="commande" hidden>
+    <span class="etiquette">Votre commande en attente</span>
+    <div id="commande-corps"></div>
+  </section>
+
+  <section class="carte">
+    <span class="etiquette">Vos droits en cours</span>
+    <div id="droits"><p class="detail">Chargement…</p></div>
+  </section>
+
+  <section class="carte">
+    <span class="etiquette">Espace professionnel</span>
+    <div id="pro"><p class="detail">Chargement…</p></div>
+  </section>
+
+  <section class="carte">
+    <div id="fils"><p class="detail">Chargement…</p></div>
+  </section>
+
+  <section class="carte">
+    <span class="etiquette">Vos paiements</span>
+    <div id="achats"><p class="detail">Chargement…</p></div>
+  </section>
+
+  <!--
+    LA SUPPRESSION DE COMPTE DEPUIS LE WEB.
+    Google Play l'exige depuis avril 2026 : une adresse joignable SANS installer
+    l'application, où l'on supprime son compte pour de vrai. Un courriel à
+    écrire ne suffit plus.
+    L'identité est prouvée par la session : on est connecté avec son adresse et
+    son mot de passe. C'est exactement le contrôle que la boutique attend, et il
+    n'y a aucune pièce d'identité à demander pour un départ.
+  -->
+  <section class="carte" id="depart">
+    <span class="etiquette">Supprimer mon compte</span>
+    <p class="detail">
+      La suppression est immédiate et définitive. Votre compte devient
+      inaccessible tout de suite, plus personne ne peut vous trouver ni vous
+      écrire, et l’effacement s’achève sous trente jours.
+    </p>
+    <p class="detail">
+      Sont conservées, et rien d’autre : les pièces comptables de vos achats
+      pendant dix ans, parce que la loi comptable l’impose, et le journal d’une
+      décision de modération qui vous concernait pendant cinq ans. Elles portent
+      un montant et une date, pas votre profil.
+    </p>
+    <p class="detail">
+      Ce n’est pas une période de rétractation : un compte supprimé ne se
+      restaure pas.
+    </p>
+    <div id="suppression"></div>
+  </section>
+</main>
+
+<!-- L'adresse de la passerelle, servie à côté du site plutôt que compilée
+     dedans. Le fichier est écrit par `scripts/site-en-ligne.sh` au moment du
+     dépôt ; en développement il n'existe pas, la balise 404 sans bruit, et
+     `portail.js` retombe sur http://localhost:4000 — ce qu'on veut ici.
+
+     SANS CETTE BALISE, le portail en ligne appelait localhost en https :
+     contenu mixte, bloqué par le navigateur, « service injoignable ». -->
+<script src="./config.js"></script>
+<script type="module">
+  import { appeler, exigerSession, deconnexion, prix, dateCourte, el, montrerErreur } from './portail.js';
+
+  exigerSession();
+  document.getElementById('sortie').addEventListener('click', deconnexion);
+
+  const erreur = document.getElementById('erreur');
+  const confirmation = document.getElementById('confirmation');
+
+  const ETATS = {
+    brouillon:  ['Brouillon', 'neutre'],
+    en_attente: ['En modération', 'attente'],
+    publiee:    ['En ligne', 'verifie'],
+    en_pause:   ['En pause', 'attente'],
+    vendue:     ['Vendue', 'verifie'],
+    refusee:    ['Refusée', 'critique'],
+    retiree:    ['Retirée', 'critique'],
+  };
+
+  // Chaque état n'offre que les transitions que la machine à états accepte —
+  // proposer un bouton qui échouera à coup sûr est pire que pas de bouton.
+  const ACTIONS = {
+    publiee:  [['en_pause', 'Mettre en pause'], ['vendue', 'Marquer vendue'], ['retiree', 'Retirer']],
+    en_pause: [['publiee', 'Remettre en ligne'], ['retiree', 'Retirer']],
+  };
+
+  async function chargerAnnonces() {
+    const zone = document.getElementById('annonces');
+    const { annonces } = await appeler('GET', '/annonces/miennes');
+    zone.replaceChildren();
+    if (annonces.length === 0) {
+      zone.append(el('p', 'detail', 'Aucune annonce pour l’instant. Déposez la première depuis l’application.'));
+      return;
+    }
+    for (const a of annonces) {
+      const rangee = el('div', 'rangee');
+      const corps = el('div', 'corps');
+      corps.append(el('span', 'titre', a.titre));
+      corps.append(el('span', 'detail', `${a.quartier}, ${a.ville} · ${prix(a.prix)}`));
+      if (a.statut === 'refusee' && a.motif_refus) {
+        corps.append(el('span', 'detail', `Motif du refus : ${a.motif_refus}`));
+      }
+      rangee.append(corps);
+
+      const [libelle, ton] = ETATS[a.statut] ?? [a.statut, 'neutre'];
+      rangee.append(el('span', `pastille ${ton}`, libelle));
+
+      const actions = el('div', 'actions');
+      for (const [statut, nom] of ACTIONS[a.statut] ?? []) {
+        const bouton = el('button', statut === 'retiree' ? 'destructif' : 'secondaire', nom);
+        bouton.addEventListener('click', async () => {
+          erreur.hidden = true; confirmation.hidden = true;
+          bouton.disabled = true;
+          try {
+            await appeler('POST', '/annonces/statut', { annonce_id: a.id, statut });
+            confirmation.textContent = `« ${a.titre} » : ${nom.toLowerCase()} — fait.`;
+            confirmation.hidden = false;
+            await chargerAnnonces();
+          } catch (cause) {
+            montrerErreur(erreur, cause.message);
+            bouton.disabled = false;
+          }
+        });
+        actions.append(bouton);
+      }
+      rangee.append(actions);
+      zone.append(rangee);
+    }
+  }
+
+  async function chargerDroits() {
+    const zone = document.getElementById('droits');
+    const { droits } = await appeler('GET', '/droits');
+    zone.replaceChildren();
+    if (droits.length === 0) {
+      zone.append(el('p', 'detail', 'Le socle gratuit s’applique. Les packs s’achètent depuis l’application.'));
+      return;
+    }
+    for (const d of droits) {
+      const rangee = el('div', 'rangee');
+      const corps = el('div', 'corps');
+      corps.append(el('span', 'titre', d.droit.replace(/^droit_/, '').replace(/_/g, ' ')));
+      corps.append(el('span', 'detail',
+        d.valeur === null ? 'Illimité pendant la durée' : `Reste : ${d.valeur}`));
+      rangee.append(corps);
+      rangee.append(el('span', 'pastille verifie', `JUSQU’AU ${dateCourte(d.expire_le).toUpperCase()}`));
+      zone.append(rangee);
+    }
+  }
+
+  /**
+   * Les messages de l'éditeur, côté vendeur.
+   *
+   * LE BOUTON « PARLER À UN HUMAIN » EST TOUJOURS LÀ, sur chaque fil, quoi
+   * qu'il contienne. Un vendeur à qui une machine explique un refus doit
+   * pouvoir sortir de la machine en un geste — sinon ce n'est pas un canal,
+   * c'est un mur.
+   */
+  /**
+   * Le départ, en deux gestes délibérés.
+   *
+   * POURQUOI ON FAIT ÉCRIRE UN MOT. Un bouton seul se clique par accident, et
+   * cette action-là ne se rattrape pas. On demande donc de recopier
+   * « SUPPRIMER » — c'est la seule barrière honnête : elle ne retient personne
+   * qui a décidé, et elle arrête la main qui a glissé.
+   *
+   * Le bouton porte le NOM DE L'ACTION, jamais « OK » : la règle du cahier vaut
+   * ici plus qu'ailleurs.
+   */
+  function poserSuppression() {
+    const zone = document.getElementById('suppression');
+    zone.replaceChildren();
+    zone.style.display = 'flex';
+    zone.style.flexDirection = 'column';
+    zone.style.gap = '12px';
+
+    const ouvrir = el('button', 'destructif', 'Supprimer mon compte…');
+    ouvrir.addEventListener('click', () => {
+      ouvrir.remove();
+
+      const champ = document.createElement('input');
+      champ.setAttribute('aria-label', 'Recopiez SUPPRIMER pour confirmer');
+      champ.placeholder = 'Recopiez SUPPRIMER';
+      champ.autocomplete = 'off';
+
+      const valider = el('button', 'destructif', 'Supprimer définitivement');
+      valider.disabled = true;
+      champ.addEventListener('input', () => {
+        valider.disabled = champ.value.trim().toUpperCase() !== 'SUPPRIMER';
+      });
+
+      valider.addEventListener('click', async () => {
+        valider.disabled = true;
+        try {
+          await appeler('POST', '/moi/supprimer');
+          // La session ne vaut plus rien : on la jette et on annonce, sur une
+          // page qui n'essaie plus de charger quoi que ce soit.
+          document.querySelector('main').replaceChildren(
+            (() => {
+              const carte = el('section', 'carte');
+              carte.append(el('span', 'etiquette', 'C’EST FAIT'));
+              carte.append(el('p', 'detail',
+                'Votre compte est supprimé. L’effacement s’achève sous trente jours. ' +
+                'Nous ne pouvons pas le restaurer.'));
+              return carte;
+            })()
+          );
+          deconnexion({ silencieux: true });
+        } catch (cause) {
+          montrerErreur(erreur, cause.message);
+          valider.disabled = false;
+        }
+      });
+
+      const renoncer = el('button', 'secondaire', 'Finalement, non');
+      renoncer.addEventListener('click', () => poserSuppression());
+
+      zone.append(champ, valider, renoncer);
+    });
+
+    zone.append(ouvrir);
+  }
+
+  async function chargerFils() {
+    const zone = document.getElementById('fils');
+    if (!zone) return;
+    const { fils } = await appeler('GET', '/moderation/fils');
+    zone.replaceChildren();
+    zone.append(el('span', 'etiquette', 'MESSAGES DE L’ÉQUIPE'));
+
+    if (fils.length === 0) {
+      zone.append(el('p', 'detail', 'Aucun message. C’est bon signe.'));
+      return;
+    }
+
+    for (const f of fils) {
+      const { messages } = await appeler('GET', `/moderation/fil?fil_id=${encodeURIComponent(f.id)}`);
+      zone.append(el('p', 'titre', f.sujet));
+      for (const m of messages) {
+        const QUI = { editeur: 'L’équipe LQITO', vendeur: 'Vous', assistant: 'L’assistant LQITO' };
+        zone.append(el('p', 'detail', `${QUI[m.auteur_role] ?? m.auteur_role} — ${m.corps}`));
+      }
+
+      const champ = document.createElement('textarea');
+      champ.rows = 3;
+      champ.placeholder = 'Votre réponse.';
+      const repondre = el('button', 'principal', 'Répondre');
+      repondre.addEventListener('click', async () => {
+        const texte = champ.value.trim();
+        if (texte.length === 0) return;
+        repondre.disabled = true;
+        try {
+          await appeler('POST', '/moderation/message', { fil_id: f.id, corps: texte });
+          await chargerFils();
+        } catch (cause) {
+          montrerErreur(erreur, cause.message);
+          repondre.disabled = false;
+        }
+      });
+
+      const humain = el('button', 'secondaire',
+        f.humain_demande ? 'Un humain a été prévenu' : 'Parler à un humain');
+      humain.disabled = f.humain_demande;
+      humain.addEventListener('click', async () => {
+        humain.disabled = true;
+        try {
+          await appeler('POST', '/moderation/humain', { fil_id: f.id });
+          await chargerFils();
+        } catch (cause) {
+          montrerErreur(erreur, cause.message);
+          humain.disabled = false;
+        }
+      });
+
+      zone.append(champ, repondre, humain);
+    }
+  }
+
+  async function chargerPro() {
+    const zone = document.getElementById('pro');
+    const { profil, membres } = await appeler('GET', '/pro');
+    zone.replaceChildren();
+
+    if (!profil) {
+      // Le formulaire de demande — lot D : RC, ICE, revue manuelle annoncée.
+      const intro = el('p', 'detail',
+        'Agence ou professionnel de l’immobilier ? Demandez la vérification : badge sur vos annonces, sièges d’agents, tableau de bord. La revue est manuelle, le délai annoncé de 48 h.');
+      const formulaire = document.createElement('form');
+      formulaire.style.display = 'flex';
+      formulaire.style.flexDirection = 'column';
+      formulaire.style.gap = '12px';
+      const champs = [
+        ['raison_sociale', 'Raison sociale', 'Atlas Immobilier SARL'],
+        ['ice', 'ICE — quinze chiffres', '001234567000089'],
+        ['rc', 'N° de registre de commerce', '45678'],
+        ['ville_rc', 'Ville du registre', 'Casablanca'],
+      ];
+      for (const [nom, etiquette, exemple] of champs) {
+        const bloc = el('div', 'champ');
+        const label = el('label', 'etiquette', etiquette);
+        const entree = document.createElement('input');
+        entree.name = nom; entree.required = true; entree.placeholder = exemple;
+        label.htmlFor = entree.id = `pro-${nom}`;
+        bloc.append(label, entree);
+        formulaire.append(bloc);
+      }
+      const envoyer = el('button', 'principal', 'Demander la vérification');
+      envoyer.type = 'submit';
+      formulaire.append(envoyer);
+      formulaire.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        envoyer.disabled = true;
+        try {
+          const donnees = Object.fromEntries(new FormData(formulaire));
+          await appeler('POST', '/pro/demande', donnees);
+          confirmation.textContent = 'Demande envoyée — réponse sous 48 h, ici même.';
+          confirmation.hidden = false;
+          await chargerPro();
+        } catch (cause) {
+          montrerErreur(erreur, cause.message);
+          envoyer.disabled = false;
+        }
+      });
+      // Un conteneur en colonne avec `gap`, et non une marge sur le formulaire :
+      // l'étiquette « RAISON SOCIALE » se posait à zéro pixel du paragraphe et
+      // se lisait comme la dernière ligne de la phrase.
+      const bloc = document.createElement('div');
+      bloc.style.display = 'flex';
+      bloc.style.flexDirection = 'column';
+      bloc.style.gap = '16px';
+      bloc.append(intro, formulaire);
+      zone.append(bloc);
+      return;
+    }
+
+    const ETATS_PRO = {
+      en_attente: ['En cours d’examen', 'attente'],
+      validee: ['Professionnel vérifié', 'verifie'],
+      refusee: ['Refusée', 'critique'],
+    };
+    const [libelle, ton] = ETATS_PRO[profil.statut_verification] ?? [profil.statut_verification, 'neutre'];
+    const entete2 = el('div', 'rangee');
+    const corps = el('div', 'corps');
+    corps.append(el('span', 'titre', profil.raison_sociale));
+    corps.append(el('span', 'detail', `ICE ${profil.ice} · RC ${profil.rc} (${profil.ville_rc})`));
+    if (profil.statut_verification === 'refusee' && profil.motif_refus) {
+      corps.append(el('span', 'detail', `Motif du refus : ${profil.motif_refus}`));
+    }
+    entete2.append(corps);
+    entete2.append(el('span', `pastille ${ton}`, libelle));
+    zone.append(entete2);
+
+    const sieges = el('p', 'detail',
+      `Sièges d’agents : ${membres.filter((m) => m.actif).length} occupé(s) sur ${profil.sieges_payes} payé(s). Les sièges s’ajoutent avec l’Extension, sur le site.`);
+    zone.append(sieges);
+    for (const m of membres) {
+      const rangee = el('div', 'rangee');
+      const c = el('div', 'corps');
+      c.append(el('span', 'titre', m.nom_affiche ?? 'Invitation en attente'));
+      c.append(el('span', 'detail', m.role_interne ?? 'agent'));
+      rangee.append(c);
+      rangee.append(el('span', m.actif ? 'pastille verifie' : 'pastille attente',
+        m.actif ? 'ACTIF' : 'INVITÉ'));
+      zone.append(rangee);
+    }
+  }
+
+  async function chargerAchats() {
+    const zone = document.getElementById('achats');
+    const { achats } = await appeler('GET', '/achats');
+    zone.replaceChildren();
+    if (achats.length === 0) {
+      zone.append(el('p', 'detail', 'Aucun paiement pour l’instant.'));
+      return;
+    }
+    for (const a of achats) {
+      const rangee = el('div', 'rangee');
+      const corps = el('div', 'corps');
+      corps.append(el('span', 'titre', a.nom ?? a.reference_article));
+      corps.append(el('span', 'detail', dateCourte(a.regle_le)));
+      rangee.append(corps);
+      rangee.append(el('span', 'prix', prix(a.montant_centimes)));
+      rangee.append(el('span',
+        a.statut === 'rembourse' ? 'pastille critique' : 'pastille verifie',
+        a.statut === 'rembourse' ? 'REMBOURSÉ' : 'RÉGLÉ'));
+      zone.append(rangee);
+    }
+  }
+
+  /*
+   * La commande arrivée depuis « Avant de payer ».
+   *
+   * Le prélèvement n'existe pas encore — il attend le raccordement bancaire.
+   * Plutôt qu'un bouton qui échoue, l'écran dit la vérité : ce qui est retenu,
+   * et ce qui manque. Le choix de démarrage immédiat est rappelé tel qu'il a
+   * été fait, parce que c'est lui qui décide de la date de début.
+   */
+  async function chargerCommande() {
+    const p = new URLSearchParams(location.search);
+    const reference = p.get('offre');
+    if (!reference) return;
+    // Les offres du web viennent du site, jamais de la passerelle : une
+    // politique du lot 7 les rend invisibles au rôle de l'application, et
+    // c'est très bien ainsi. Voir scripts/site.mjs.
+    const reponse = await fetch('../offres.json');
+    const produit = reponse.ok ? (await reponse.json())[reference] : null;
+    if (!produit) return;
+
+    const zone = document.getElementById('commande-corps');
+    const rangee = el('div', 'rangee');
+    const corps = el('div', 'corps');
+    corps.append(el('span', 'titre', produit.nom));
+    corps.append(el('span', 'detail', produit.regime === 'ht'
+      ? `${produit.prix} DH HT par mois, soit ${produit.ttc} DH TTC`
+      : `${produit.prix} DH TTC par mois`));
+    rangee.append(corps);
+    rangee.append(el('span', 'pastille attente', 'PAIEMENT À VENIR'));
+    zone.replaceChildren(rangee);
+    zone.append(el('p', 'detail', p.get('immediat') === '1'
+      ? 'Vous avez demandé un démarrage immédiat : le service ouvrira dès le paiement encaissé.'
+      : 'Sans demande de démarrage immédiat, le service ouvrira au huitième jour — votre délai de rétractation court entier jusque-là.'));
+    zone.append(el('p', 'detail',
+      'Le paiement par carte ouvrira dès le raccordement de la banque. Rien ne vous a été débité.'));
+    document.getElementById('commande').hidden = false;
+  }
+
+  async function chargerTout() {
+    try {
+      const moi = await appeler('GET', '/moi');
+      document.getElementById('salut').textContent = `Vos annonces, ${moi.nom_affiche.split(' ')[0]}.`;
+      if (moi.role === 'admin') {
+        // Le bouton n'apparaît QUE si la page existe à côté. `site-en-ligne.sh`
+        // ne publie pas admin.html : GitHub Pages sert tout le compte depuis
+        // une seule origine, et le jeton d'administration — modération,
+        // signalements, journal, finance, suspension de comptes — n'a rien à
+        // faire dans un sessionStorage partagé avec tout ce qu'on publiera
+        // ensuite. En local il est là ; en ligne, un bouton mort serait pire
+        // qu'un bouton absent.
+        const versAdmin = document.getElementById('vers-admin');
+        fetch('./admin.html', { method: 'HEAD' })
+          .then((r) => {
+            if (!r.ok) return;
+            versAdmin.hidden = false;
+            versAdmin.addEventListener('click', () => { location.href = './admin.html'; });
+          })
+          .catch(() => { /* absent : on ne montre rien */ });
+      }
+      poserSuppression();
+      await Promise.all([chargerCommande(), chargerAnnonces(), chargerDroits(), chargerPro(),
+                         chargerAchats(), chargerFils()]);
+    } catch (cause) {
+      montrerErreur(erreur, cause.message);
+    }
+  }
+  chargerTout();
+</script>
+</body>
+</html>

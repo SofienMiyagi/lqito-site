@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avant de payer · LQITO</title>
+<!-- Les polices sont SERVIES PAR NOUS. Un lien vers fonts.googleapis.com
+     enverrait l'adresse IP de chaque visiteur à un serveur américain, avant
+     tout clic et sans rien lui demander — sur un site dont la politique de
+     confidentialité affirme que les données vivent à Francfort. L'invariant
+     du dossier l'écrivait déjà pour l'application ; il valait pour le site. -->
+<link rel="stylesheet" href="./polices/polices.css">
+<link rel="stylesheet" href="./portail/portail.css">
+</head>
+<body>
+<main class="page">
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <a class="marque" href="./index.html" style="text-decoration:none;color:inherit">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#4E7B5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 27.5C16 27.5 4 20 4 12.2 4 8 7.2 5 11 5c2.2 0 4 1.1 5 2.7C17 6.1 18.8 5 21 5c3.8 0 7 3 7 7.2 0 3.4-2.3 6.6-5 9"/><circle cx="14" cy="14" r="5.6"/><path d="M18.2 18.4 23 23"/></svg><span>LQITO</span>
+    </a>
+    <nav style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="secondaire" href="./offres.html" style="text-decoration:none;display:inline-flex;align-items:center">Offres</a>
+      <a class="secondaire" href="./portail/connexion.html" style="text-decoration:none;display:inline-flex;align-items:center">Mon espace</a>
+    </nav>
+  </header>
+
+  <h1>Avant de payer.</h1>
+  <p>Cette page dit ce que vous achetez, à quel prix, pour combien de temps, et
+     ce que vous pouvez défaire. Rien n’est prélevé avant l’écran suivant.</p>
+
+  <div class="message-erreur" id="erreur" hidden></div>
+
+  <section class="carte" id="recapitulatif">
+    <span class="etiquette">Votre commande</span>
+    <p class="detail">Chargement…</p>
+  </section>
+
+  <section class="carte">
+    <span class="etiquette">Information précontractuelle</span>
+    <div class="rangee"><div class="corps">
+      <span class="titre">Le vendeur</span>
+      <span class="detail" id="editeur">L’éditeur de LQITO — mentions complètes aux conditions générales.</span>
+    </div></div>
+    <div class="rangee"><div class="corps">
+      <span class="titre">Durée et reconduction</span>
+      <span class="detail">Abonnement mensuel, reconduit chaque mois tant que vous ne le résiliez pas. La résiliation prend effet à la fin du mois déjà payé.</span>
+    </div></div>
+    <div class="rangee"><div class="corps">
+      <span class="titre">Paiement</span>
+      <span class="detail">Carte bancaire, autorisation 3-D Secure. Le montant affiché est celui qui sera débité.</span>
+    </div></div>
+    <div class="rangee"><div class="corps">
+      <span class="titre">Votre droit de rétractation</span>
+      <span class="detail">Sept jours à compter de la conclusion du contrat, sans motif et sans frais. Trente jours si l’information ci-dessus ne vous avait pas été donnée avant de conclure.</span>
+    </div></div>
+  </section>
+
+  <section class="carte">
+    <span class="etiquette">Deux accords, deux cases</span>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;cursor:pointer;min-height:44px">
+      <input type="checkbox" id="conditions" style="margin-block-start:3px;inline-size:20px;block-size:20px">
+      <span>J’ai lu et j’accepte les <a href="./fr/conditions.html">conditions générales</a>
+            et la <a href="./fr/confidentialite.html">politique de confidentialité</a>.</span>
+    </label>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;cursor:pointer;min-height:44px">
+      <input type="checkbox" id="immediat" style="margin-block-start:3px;inline-size:20px;block-size:20px">
+      <span>Je demande que le service démarre <strong>immédiatement</strong>, sans
+            attendre la fin du délai de sept jours.</span>
+    </label>
+    <p class="detail" id="consequence">Cette seconde case est facultative. Laissée
+       vide, votre abonnement démarre au huitième jour et votre droit de
+       rétractation court entier jusque-là. Cochée, le service ouvre tout de
+       suite ; le droit s’éteint alors à mesure que le service est fourni,
+       comme le prévoit la loi 31-08.</p>
+    <div class="actions">
+      <button class="principal" id="continuer" disabled style="min-height:52px">Continuer vers le paiement</button>
+    </div>
+  </section>
+
+<script type="module">
+  import { el } from './portail/portail.js';
+
+  const OFFRES = {
+  "sub_vendeur": {
+    "nom": "Pass Vendeur",
+    "prix": 99,
+    "regime": "ttc",
+    "ttc": 99,
+    "essaiJours": 7,
+    "contenu": [
+      "1 annonce active",
+      "qui a gardé",
+      "rapport hebdomadaire",
+      "5 contacts prioritaires",
+      "réponses illimitées"
+    ]
+  },
+  "sub_agence": {
+    "nom": "Pass Agence",
+    "prix": 590,
+    "regime": "ht",
+    "ttc": 708,
+    "essaiJours": 7,
+    "contenu": [
+      "35 annonces",
+      "3 agents",
+      "badge professionnel vérifié",
+      "tableau de bord",
+      "2 emplacements de mise en avant",
+      "produits d'information inclus",
+      "historique des contacts sur 12 mois"
+    ]
+  },
+  "sub_extension": {
+    "nom": "Extension",
+    "prix": 290,
+    "regime": "ht",
+    "ttc": 348,
+    "essaiJours": 0,
+    "contenu": [
+      "+25 annonces",
+      "+2 agents",
+      "+1 emplacement de mise en avant",
+      "statistiques par point de vente",
+      "modèles de réponse partagés"
+    ]
+  }
+};
+
+  const reference = new URLSearchParams(location.search).get('offre');
+  const offre = Object.prototype.hasOwnProperty.call(OFFRES, reference) ? OFFRES[reference] : null;
+  const zone = document.getElementById('recapitulatif');
+  const bouton = document.getElementById('continuer');
+
+  if (!offre) {
+    // Une référence inconnue ne choisit rien à la place du visiteur.
+    document.getElementById('erreur').textContent =
+      'Aucune offre choisie. Revenez aux offres et sélectionnez-en une.';
+    document.getElementById('erreur').hidden = false;
+  } else {
+    zone.replaceChildren(el('span', 'etiquette', 'Votre commande'));
+    const rangee = el('div', 'rangee');
+    const corps = el('div', 'corps');
+    corps.append(el('span', 'titre', offre.nom));
+    corps.append(el('span', 'detail',
+      offre.regime === 'ht'
+        ? offre.prix + ' DH HT par mois, soit ' + offre.ttc + ' DH TTC'
+        : offre.prix + ' DH TTC par mois'));
+    rangee.append(corps);
+    if (offre.essaiJours > 0) {
+      rangee.append(el('span', 'pastille verifie', offre.essaiJours + ' JOURS D’ESSAI'));
+    }
+    zone.append(rangee);
+    for (const ligne of offre.contenu) zone.append(el('p', 'detail', '· ' + ligne));
+  }
+
+  const conditions = document.getElementById('conditions');
+  const immediat = document.getElementById('immediat');
+  // Seule l'acceptation des conditions ouvre le paiement. La demande de
+  // démarrage immédiat reste FACULTATIVE : l'exiger reviendrait à faire
+  // renoncer au délai, ce que la loi interdit.
+  const revoir = () => { bouton.disabled = !conditions.checked || !offre; };
+  conditions.addEventListener('change', revoir);
+  revoir();
+
+  bouton.addEventListener('click', () => {
+    const url = new URL('./portail/connexion.html', location.href);
+    url.searchParams.set('suite', 'paiement');
+    url.searchParams.set('offre', reference);
+    url.searchParams.set('immediat', immediat.checked ? '1' : '0');
+    location.href = url.toString();
+  });
+</script>
+
+  <footer style="margin-block-start:40px;display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px">
+    <a href="./fr/conditions.html">Conditions</a>
+    <a href="./fr/confidentialite.html">Confidentialité</a>
+    <a href="./fr/suppression.html">Supprimer mon compte</a>
+    <span style="color:#3A5F44">العربية : <a href="./ar/conditions.html">الشروط</a> · English: <a href="./en/conditions.html">Terms</a></span>
+  </footer>
+</main>
+</body>
+</html>
